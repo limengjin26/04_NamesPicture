@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课堂点名器 - 测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .test-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .test-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .test-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>课堂点名器 - 功能测试</h1>
+
+    <div class="test-section">
+        <h2>1. 基础功能测试</h2>
+        <button onclick="testBasicFunctions()">测试基础功能</button>
+        <div id="basic-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. CSV导入测试</h2>
+        <button onclick="testCSVImport()">测试CSV导入</button>
+        <div id="csv-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. 点名功能测试</h2>
+        <button onclick="testRollCall()">测试点名功能</button>
+        <div id="rollcall-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. 数据导出测试</h2>
+        <button onclick="testExport()">测试数据导出</button>
+        <div id="export-results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>5. 性能测试</h2>
+        <button onclick="testPerformance()">测试性能</button>
+        <div id="performance-results"></div>
+    </div>
+
+    <script>
+        // 加载主应用
+        window.addEventListener('DOMContentLoaded', () => {
+            // 创建script元素加载app.js
+            const script = document.createElement('script');
+            script.src = 'js/app.js';
+            document.head.appendChild(script);
+
+            script.onload = () => {
+                console.log('应用加载完成');
+            };
+        });
+
+        function addResult(containerId, message, type = 'info') {
+            const container = document.getElementById(containerId);
+            const result = document.createElement('div');
+            result.className = `test-result test-${type}`;
+            result.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(result);
+        }
+
+        function testBasicFunctions() {
+            const resultsDiv = document.getElementById('basic-results');
+            resultsDiv.innerHTML = '';
+
+            addResult('basic-results', '开始测试基础功能...', 'info');
+
+            // 测试应用是否初始化
+            try {
+                if (window.app && window.app.isInitialized) {
+                    addResult('basic-results', '✓ 应用初始化成功', 'success');
+                } else {
+                    addResult('basic-results', '✗ 应用未初始化', 'error');
+                }
+            } catch (e) {
+                addResult('basic-results', `✗ 应用初始化失败: ${e.message}`, 'error');
+            }
+
+            // 测试存储模块
+            try {
+                const students = window.storage.getStudents();
+                addResult('basic-results', `✓ 存储模块正常，当前学生数: ${students.length}`, 'success');
+            } catch (e) {
+                addResult('basic-results', `✗ 存储模块错误: ${e.message}`, 'error');
+            }
+
+            // 测试日期显示
+            try {
+                window.app.updateDateDisplay();
+                const dateElement = document.getElementById('currentDate');
+                if (dateElement && dateElement.textContent) {
+                    addResult('basic-results', '✓ 日期显示正常', 'success');
+                } else {
+                    addResult('basic-results', '✗ 日期显示异常', 'error');
+                }
+            } catch (e) {
+                addResult('basic-results', `✗ 日期显示错误: ${e.message}`, 'error');
+            }
+
+            addResult('basic-results', '基础功能测试完成', 'info');
+        }
+
+        async function testCSVImport() {
+            const resultsDiv = document.getElementById('csv-results');
+            resultsDiv.innerHTML = '';
+
+            addResult('csv-results', '开始测试CSV导入...', 'info');
+
+            try {
+                // 读取CSV文件
+                const response = await fetch('names.csv');
+                if (!response.ok) {
+                    throw new Error('无法读取names.csv文件');
+                }
+                const csvText = await response.text();
+
+                // 解析CSV
+                const students = window.csvHandler.parseCSV(csvText);
+
+                if (students.length > 0) {
+                    addResult('csv-results', `✓ CSV解析成功，导入${students.length}名学生`, 'success');
+
+                    // 显示导入的学生
+                    students.slice(0, 3).forEach((student, index) => {
+                        addResult('csv-results', `  ${index + 1}. ${student.name} (${student.id})`, 'info');
+                    });
+
+                    if (students.length > 3) {
+                        addResult('csv-results', `  ... 还有${students.length - 3}名学生`, 'info');
+                    }
+
+                    // 测试数据保存
+                    const saved = window.storage.saveStudents(students);
+                    if (saved) {
+                        addResult('csv-results', '✓ 数据保存成功', 'success');
+                    } else {
+                        addResult('csv-results', '✗ 数据保存失败', 'error');
+                    }
+                } else {
+                    addResult('csv-results', '✗ CSV解析失败，没有导入任何学生', 'error');
+                }
+            } catch (e) {
+                addResult('csv-results', `✗ CSV导入错误: ${e.message}`, 'error');
+            }
+
+            addResult('csv-results', 'CSV导入测试完成', 'info');
+        }
+
+        function testRollCall() {
+            const resultsDiv = document.getElementById('rollcall-results');
+            resultsDiv.innerHTML = '';
+
+            addResult('rollcall-results', '开始测试点名功能...', 'info');
+
+            try {
+                // 确保有学生数据
+                const students = window.storage.getStudents();
+                if (students.length === 0) {
+                    addResult('rollcall-results', '✗ 没有学生数据，请先导入CSV', 'error');
+                    return;
+                }
+
+                addResult('rollcall-results', `✓ 找到${students.length}名学生，开始测试点名`, 'success');
+
+                // 测试多次点名
+                const testCount = 5;
+                const selectedStudents = new Set();
+
+                for (let i = 0; i < testCount; i++) {
+                    const student = window.attendance.getRandomStudent();
+                    if (student) {
+                        selectedStudents.add(student.id);
+                        addResult('rollcall-results', `  点名${i + 1}: ${student.name}`, 'info');
+                    } else {
+                        addResult('rollcall-results', `  点名${i + 1}: 失败`, 'error');
+                    }
+                }
+
+                if (selectedStudents.size > 1) {
+                    addResult('rollcall-results', `✓ 点名功能正常，随机性良好 (${selectedStudents.size}/${testCount}不同)`, 'success');
+                } else {
+                    addResult('rollcall-results', '⚠ 点名功能可能存在问题，随机性不足', 'info');
+                }
+
+                // 测试地球动画状态
+                const globeState = window.globe.getGlobeState();
+                addResult('rollcall-results', `✓ 地球状态: ${globeState.isSpinning ? '旋转中' : '静止'}`, 'success');
+
+            } catch (e) {
+                addResult('rollcall-results', `✗ 点名测试错误: ${e.message}`, 'error');
+            }
+
+            addResult('rollcall-results', '点名功能测试完成', 'info');
+        }
+
+        function testExport() {
+            const resultsDiv = document.getElementById('export-results');
+            resultsDiv.innerHTML = '';
+
+            addResult('export-results', '开始测试数据导出...', 'info');
+
+            try {
+                // 确保有数据
+                const students = window.storage.getStudents();
+                if (students.length === 0) {
+                    addResult('export-results', '✗ 没有数据可导出，请先导入学生数据', 'error');
+                    return;
+                }
+
+                // 测试CSV导出
+                try {
+                    const csv = window.csvHandler.exportStudents(students);
+                    if (csv && csv.length > 0) {
+                        addResult('export-results', '✓ 学生名单CSV导出正常', 'success');
+                    } else {
+                        addResult('export-results', '✗ 学生名单CSV导出失败', 'error');
+                    }
+                } catch (e) {
+                    addResult('export-results', `✗ 学生名单CSV导出错误: ${e.message}`, 'error');
+                }
+
+                // 测试JSON导出
+                try {
+                    const data = window.storage.exportData();
+                    const jsonData = JSON.stringify(data, null, 2);
+                    if (jsonData && jsonData.length > 0) {
+                        addResult('export-results', '✓ JSON数据导出正常', 'success');
+                    } else {
+                        addResult('export-results', '✗ JSON数据导出失败', 'error');
+                    }
+                } catch (e) {
+                    addResult('export-results', `✗ JSON数据导出错误: ${e.message}`, 'error');
+                }
+
+            } catch (e) {
+                addResult('export-results', `✗ 导出测试错误: ${e.message}`, 'error');
+            }
+
+            addResult('export-results', '数据导出测试完成', 'info');
+        }
+
+        function testPerformance() {
+            const resultsDiv = document.getElementById('performance-results');
+            resultsDiv.innerHTML = '';
+
+            addResult('performance-results', '开始性能测试...', 'info');
+
+            try {
+                // 测试大数据量处理
+                const largeData = [];
+                for (let i = 0; i < 1000; i++) {
+                    largeData.push({
+                        id: `TEST${i}`,
+                        name: `测试学生${i}`,
+                        className: `测试班级${Math.floor(i / 50)}`,
+                        major: '测试专业'
+                    });
+                }
+
+                // 测试导入性能
+                const startTime = performance.now();
+                window.storage.saveStudents(largeData);
+                const importTime = performance.now() - startTime;
+                addResult('performance-results', `✓ 导入1000名学生耗时: ${importTime.toFixed(2)}ms`, 'success');
+
+                // 测试点名性能
+                const rollCallTimes = [];
+                for (let i = 0; i < 100; i++) {
+                    const start = performance.now();
+                    window.attendance.getRandomStudent();
+                    const time = performance.now() - start;
+                    rollCallTimes.push(time);
+                }
+
+                const avgRollCallTime = rollCallTimes.reduce((a, b) => a + b, 0) / rollCallTimes.length;
+                addResult('performance-results', `✓ 平均点名耗时: ${avgRollCallTime.toFixed(3)}ms (100次测试)`, 'success');
+
+                // 测试统计性能
+                const statsStart = performance.now();
+                window.storage.updateStatistics();
+                const statsTime = performance.now() - statsStart;
+                addResult('performance-results', `✓ 统计计算耗时: ${statsTime.toFixed(2)}ms`, 'success');
+
+                addResult('performance-results', '✓ 性能测试通过，系统响应良好', 'success');
+
+            } catch (e) {
+                addResult('performance-results', `✗ 性能测试错误: ${e.message}`, 'error');
+            }
+
+            addResult('performance-results', '性能测试完成', 'info');
+        }
+    </script>
+</body>
+</html>

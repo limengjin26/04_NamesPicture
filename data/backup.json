@@ -1,0 +1,40 @@
+{
+  "students": [
+    {
+      "id": "2024001",
+      "name": "张三",
+      "className": "计算机1班",
+      "major": "计算机科学与技术"
+    },
+    {
+      "id": "2024002",
+      "name": "李四",
+      "className": "计算机1班",
+      "major": "计算机科学与技术"
+    }
+  ],
+  "records": [
+    {
+      "studentId": "2024001",
+      "studentName": "张三",
+      "status": "present",
+      "timestamp": "2026-01-27T08:30:00.000Z"
+    },
+    {
+      "studentId": "2024002",
+      "studentName": "李四",
+      "status": "late",
+      "timestamp": "2026-01-27T08:35:00.000Z"
+    }
+  ],
+  "statistics": {
+    "totalStudents": 2,
+    "totalRecords": 2,
+    "presentCount": 1,
+    "lateCount": 1,
+    "absentCount": 0,
+    "attendanceRate": 50
+  },
+  "exportTime": "2026-01-27T00:00:00.000Z",
+  "version": "1.0"
+}
